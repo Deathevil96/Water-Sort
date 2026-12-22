@@ -16,6 +16,7 @@ namespace PaintSort.Tests
     /// End-to-end tests that drive the real game (the code-built UI, App flow, economy and save) the way a player would,
     /// through the same entry points the buttons call. They run against a throw-away save file, never the player's real one.
     /// </summary>
+    [PrebuildSetup(typeof(PlayModeSaveIsolation)), PostBuildCleanup(typeof(PlayModeSaveIsolation))]
     public class GameFlowTests
     {
         static readonly string TestSave = Path.Combine(Path.GetTempPath(), "paintsort_playmode_test_save.json");

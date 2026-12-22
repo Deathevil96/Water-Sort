@@ -12,6 +12,7 @@ using UnityEngine.TestTools;
 namespace PaintSort.Tests
 {
     /// <summary>Plays the real game with a recording IAnalytics and checks which events (and which parameters) the game would send to Firebase.</summary>
+    [PrebuildSetup(typeof(PlayModeSaveIsolation)), PostBuildCleanup(typeof(PlayModeSaveIsolation))]
     public class AnalyticsFlowTests
     {
         sealed class Recorder : IAnalytics

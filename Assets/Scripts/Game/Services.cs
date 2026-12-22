@@ -51,6 +51,29 @@ namespace PaintSort.Game
         /// <param name="pathOverride">Alternate file (used by tests so the player's real save is never touched).</param>
         public SaveService(string pathOverride = null) { path = pathOverride ?? Path.Combine(Application.persistentDataPath, "paintsort_save.json"); }
 
+        /// <summary>The file this service reads and writes.</summary>
+        public string FilePath => path;
+
+        /// <summary>Path of the player's real save file on this machine.</summary>
+        public static string RealSavePath => Path.Combine(Application.persistentDataPath, "paintsort_save.json");
+
+        /// <summary>SessionState key the PlayMode tests set (before Play mode starts) so the game uses a throw-away save from its very first frame.</summary>
+        public const string EditorTestPathKey = "pp_test_save_path";
+
+        /// <summary>
+        /// Editor only: the throw-away save file a test run asked for, or null. Player builds compile this to "always null", so shipped behaviour never changes.
+        /// Needed because the game starts on its own when Play mode begins: without it the app loads and re-writes the real save before a test can swap the path.
+        /// </summary>
+        public static string EditorTestPath()
+        {
+#if UNITY_EDITOR
+            var p = UnityEditor.SessionState.GetString(EditorTestPathKey, "");
+            return string.IsNullOrEmpty(p) ? null : p;
+#else
+            return null;
+#endif
+        }
+
         public void Load()
         {
             try

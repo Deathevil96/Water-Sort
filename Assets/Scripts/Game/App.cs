@@ -67,7 +67,7 @@ namespace PaintSort.Game
             DetectDevice();
 
             popups = new List<GameObject>(); popupBack = new Dictionary<GameObject, Action>(); liveTexts = new List<KeyValuePair<Text, Func<string>>>(); shuffleMarks = new HashSet<int>();
-            Cfg = new EconomyConfig(); Save = new SaveService(); Clock = new OffsetTimeProvider();
+            Cfg = new EconomyConfig(); Save = new SaveService(SaveService.EditorTestPath()); Clock = new OffsetTimeProvider();
             Purchases = new DisabledPurchaseService(); Leaderboard = new LocalMockLeaderboard(); Analytics = new LogAnalytics();
             Wallet = new GoldWallet(Clock); Lives = new LivesModel(Cfg, Clock); Daily = new DailyRewardModel(Cfg, Clock); AdPol = new AdPolicy(Cfg, Clock);
             Audio = new AudioService(gameObject);

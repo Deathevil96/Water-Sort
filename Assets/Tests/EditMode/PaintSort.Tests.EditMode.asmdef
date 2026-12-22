@@ -1,7 +1,7 @@
 {
   "name": "PaintSort.Tests.EditMode",
   "rootNamespace": "PaintSort.Tests",
-  "references": ["PaintSort.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "references": ["PaintSort.Core", "PaintSort.Game", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
