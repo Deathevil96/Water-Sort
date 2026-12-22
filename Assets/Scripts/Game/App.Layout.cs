@@ -138,6 +138,9 @@ namespace PaintSort.Game
             bool reserveBanner = ReserveBannerInRelease || Application.isEditor || Debug.isDebugBuild;
             bannerH = !reserveBanner || Device == DeviceClass.Tv ? 0f : IsLandscape ? 90f : 120f;
             bannerRoot.gameObject.SetActive(bannerH > 0f);
+#if UNITY_EDITOR || DEBUG
+            if (StudioActive) bannerRoot.gameObject.SetActive(false);   // Ad Recording Studio: no "banner placeholder" label in footage (the space stays, as in the real game)
+#endif
             bannerRoot.anchorMin = Vector2.zero; bannerRoot.anchorMax = new Vector2(1, 0);
             bannerRoot.offsetMin = Vector2.zero; bannerRoot.offsetMax = new Vector2(0, bannerH);
 

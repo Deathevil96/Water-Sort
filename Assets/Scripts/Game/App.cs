@@ -42,6 +42,8 @@ namespace PaintSort.Game
         bool shuffleMode; HashSet<int> shuffleMarks;
         int extrasAdded;
         public int AttemptId { get; private set; }
+        /// <summary>Random id for this app launch; sent with level and ad events so a session can be followed in reports.</summary>
+        public string SessionId { get; } = Guid.NewGuid().ToString("N").Substring(0, 12);
         public bool XRay;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -136,6 +138,9 @@ namespace PaintSort.Game
         public void FlushSave()
         {
             if (!saveDirty) return;
+#if UNITY_EDITOR || DEBUG
+            if (StudioActive) return;          // Ad Recording Studio: the save file on disk stays untouched while recording
+#endif
             saveDirty = false; nextSaveTime = Time.unscaledTime + SaveInterval;
             Save.Save();
         }
@@ -171,7 +176,14 @@ namespace PaintSort.Game
 
         public void OnPlay() => StartLevel(PlayTargetLevel, false, true);
 
-        void SaveBoard() { if (State == null || !inGame) return; D.resumeLevel = CurrentLevel; D.resumeBoard = State.Serialize(); Persist(); }
+        void SaveBoard()
+        {
+#if UNITY_EDITOR || DEBUG
+            if (StudioActive) return;          // Ad Recording Studio: never write a recording board into the real save
+#endif
+            SaveBoardNow();
+        }
+        void SaveBoardNow() { if (State == null || !inGame) return; D.resumeLevel = CurrentLevel; D.resumeBoard = State.Serialize(); Persist(); }
         void ClearResume() { if (D.resumeLevel == 0 && string.IsNullOrEmpty(D.resumeBoard)) return; D.resumeLevel = 0; D.resumeBoard = ""; }
 
         /// <summary>Starts a level. With <paramref name="resume"/> the saved board for that level is restored if it is valid; otherwise a fresh attempt starts.</summary>
@@ -196,7 +208,9 @@ namespace PaintSort.Game
             ShowGame();
             Board.Build(State, boardSize);
             RefreshHud(); SetShuffleBar(false);
-            Analytics.Event("level_started", id.ToString());
+            Analytics.Track(AnalyticsNames.LevelStart,
+                AnalyticsParam.Num(AnalyticsNames.Level, id), AnalyticsParam.Str(AnalyticsNames.LevelType, AnalyticsRules.LevelType(CurrentDef)),
+                AnalyticsParam.Str(AnalyticsNames.SessionId, SessionId), AnalyticsParam.Num(AnalyticsNames.Resumed, restored != null ? 1 : 0));
             Log.I("LEVEL", "Started level " + id + " seed " + CurrentDef.Seed + " diff " + CurrentDef.Difficulty + " mech H" + CurrentDef.HiddenCount + " C" + CurrentDef.CoveredCount);
             ClearPowerHighlight();
             if (restored == null) { ShowLevelHints(id); MaybeIntroducePowerUp(id); } else { hintBar.gameObject.SetActive(false); Toast("Welcome back! Your board was saved."); }
@@ -205,12 +219,18 @@ namespace PaintSort.Game
 
         public void RestartLevel(bool analytics = true)
         {
+#if UNITY_EDITOR || DEBUG
+            if (StudioActive) { StudioReplay(); return; }
+#endif
             if (analytics) Analytics.Event("level_restarted", CurrentLevel.ToString());
             StartLevel(CurrentLevel, true);
         }
 
         public void LeaveToMenu()
         {
+#if UNITY_EDITOR || DEBUG
+            if (StudioActive) StudioEnd();
+#endif
             inGame = false; ClearMoveQueue(); Board.Clear(); CloseAllPopups(); ShowMenu(); Persist();
         }
 
@@ -274,6 +294,9 @@ namespace PaintSort.Game
             if (!r.Won && PlayNextQueued()) return;                       // the next queued pour starts right away
             if (selected >= 0) MarkSelected(selected);                    // a pot picked while the last pour was playing lifts now that it has settled
             if (r.Won) { StartCoroutine(HandleWin()); return; }
+#if UNITY_EDITOR || DEBUG
+            if (StudioActive) return;          // Ad Recording Studio: no stuck / rescue popups in the footage
+#endif
             if (!State.HasAnyMove()) StartCoroutine(Delay(0.35f, () => { if (!attemptEnded && !winHandled && !PopupOpen) OpenStuckPrompt(); }));
         }
 
@@ -281,6 +304,9 @@ namespace PaintSort.Game
         IEnumerator HandleWin()
         {
             if (winHandled) yield break;
+#if UNITY_EDITOR || DEBUG
+            if (StudioActive) { winHandled = true; Audio.Play("win"); Haptics.Heavy(); Board.PlayWinFx(); yield break; }   // Ad Recording Studio: celebrate, but no rewards, stats or popups
+#endif
             winHandled = true; ClearResume();
             int level = CurrentLevel;
             bool first = !D.completed.Contains(level);
@@ -304,7 +330,14 @@ namespace PaintSort.Game
             }
             D.currentLevel = Mathf.Min(MaxLevel, level + 1);
             var newlyUnlocked = CheckAchievements();
-            Analytics.Event("level_completed", level + " moves " + State.MoveCount);
+            Analytics.Track(AnalyticsNames.LevelComplete,
+                AnalyticsParam.Num(AnalyticsNames.Level, level), AnalyticsParam.Str(AnalyticsNames.LevelType, AnalyticsRules.LevelType(CurrentDef)),
+                AnalyticsParam.Str(AnalyticsNames.SessionId, SessionId), AnalyticsParam.Num(AnalyticsNames.Moves, State.MoveCount),
+                AnalyticsParam.Num(AnalyticsNames.FirstCompletion, first ? 1 : 0));
+            // one-time milestones (first time only, so a replayed level never inflates them)
+            if (AnalyticsRules.IsTutorialCompleteNow(level, first)) Analytics.Track(AnalyticsNames.TutorialComplete, AnalyticsParam.Str(AnalyticsNames.SessionId, SessionId));
+            if (AnalyticsRules.IsLevel5CompleteNow(level, first))
+                Analytics.Track(AnalyticsNames.Level5Complete, AnalyticsParam.Num(AnalyticsNames.Level, level), AnalyticsParam.Str(AnalyticsNames.SessionId, SessionId));
             Analytics.Event("gold_earned", (first ? basePay + bonus : 0).ToString());
             Persist();
             Audio.Play("win"); Haptics.Heavy(); Board.PlayWinFx();
@@ -452,7 +485,13 @@ namespace PaintSort.Game
             Ads.ShowRewarded(placement, r =>
             {
                 Log.I("ADS", placement + " -> " + r);
-                if (r == AdResult.Completed) { Analytics.Event("ad_completed", placement); Persist(); onReward?.Invoke(); }
+                if (r == AdResult.Completed)
+                {
+                    // only reached when the reward callback fired (AdMobService reports Completed only if the user earned the reward)
+                    Analytics.Track(AnalyticsNames.RewardedAdCompleted, AnalyticsParam.Str(AnalyticsNames.AdPlacement, placement),
+                        AnalyticsParam.Str(AnalyticsNames.AdFormat, "rewarded"), AnalyticsParam.Str(AnalyticsNames.SessionId, SessionId));
+                    Persist(); onReward?.Invoke();
+                }
                 else
                 {
                     Analytics.Event("ad_failed", placement + ":" + r);

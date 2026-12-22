@@ -34,6 +34,12 @@ namespace PaintSort.Game
         bool loadingRewarded, loadingInterstitial;
 
         public bool BannerVisible => bannerShown;
+
+        public void SetBannerHidden(bool hidden)
+        {
+            try { if (banner == null) return; if (hidden) banner.Hide(); else banner.Show(); }
+            catch (Exception e) { Log.W("ADS", "Banner toggle failed: " + e.Message); }
+        }
         /// <summary>Raised once the consent flow allows data use (the SDK is starting). Analytics collection is switched on here.</summary>
         public event Action ConsentReady;
 

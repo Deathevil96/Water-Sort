@@ -16,7 +16,7 @@ namespace PaintSort.Game
         Vector2 scroll; int section = -1;
         string levelField = "1", goldField = "500", potField = "0", unitField = "0", report = "";
         float guiScale = 1f;
-        string[] sections = { "Level", "Gold", "Lives", "Rewards", "Obstacles", "Ads / Shop", "UI / Anim", "Audit" };
+        string[] sections = { "Level", "Gold", "Lives", "Rewards", "Obstacles", "Ads / Shop", "UI / Anim", "Audit", "Ad Studio" };
 
         App A => App.I;
 
@@ -46,6 +46,7 @@ namespace PaintSort.Game
                 case 5: AdShopUi(); break;
                 case 6: UiAnimUi(); break;
                 case 7: AuditUi(); break;
+                case 8: GUILayout.Label("Opens the Ad Recording Studio (also F2 / four-finger tap)."); if (GUILayout.Button("Open AD RECORDING STUDIO")) { A.OpenStudioPanel(); enabled = false; } break;
                 default: GUILayout.Label("Pick a section above."); break;
             }
             if (report.Length > 0) GUILayout.TextArea(report);

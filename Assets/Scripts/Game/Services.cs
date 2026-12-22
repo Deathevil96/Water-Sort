@@ -79,7 +79,19 @@ namespace PaintSort.Game
     }
 
     // ----------------------------------------------------------------------- analytics
-    public interface IAnalytics { void Event(string name, string detail = null); }
+    public interface IAnalytics
+    {
+        /// <summary>Legacy event with one free-text detail (sent as parameter "detail").</summary>
+        void Event(string name, string detail = null);
+
+        /// <summary>Event with typed parameters. The default falls back to a flat "key=value" detail string, so simple implementations keep working.</summary>
+        void Track(string name, params AnalyticsParam[] parameters)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var p in parameters) { if (sb.Length > 0) sb.Append(' '); sb.Append(p.Key).Append('=').Append(p.IsNumber ? p.Number.ToString() : p.Text); }
+            Event(name, sb.Length > 0 ? sb.ToString() : null);
+        }
+    }
     public sealed class LogAnalytics : IAnalytics
     {
         public void Event(string name, string detail = null) { if (Log.Verbose) Debug.Log("[ANALYTICS] " + name + (detail != null ? " " + detail : "")); }
@@ -95,6 +107,8 @@ namespace PaintSort.Game
         void ShowInterstitial(Action done);
         /// <summary>Opens the ad consent / privacy choices form; <paramref name="done"/> gets a message to show, or null.</summary>
         void ShowPrivacyOptions(Action<string> done);
+        /// <summary>Hides / shows the banner (used only by the development-only Ad Recording Studio so footage has no ad). Default: nothing to hide.</summary>
+        void SetBannerHidden(bool hidden) { }
     }
 
     /// <summary>Development stand-in: shows a clearly labelled fake ad. Replace with a real SDK implementation of IAdService; test ad units only until release.</summary>
