@@ -43,6 +43,9 @@ namespace PaintSort.EditorTools
         {
             try
             {
+                // a release without the Firebase config would ship with analytics that can never start
+                if (target == BuildTarget.Android && !development && !File.Exists("Assets/google-services.json"))
+                    throw new InvalidOperationException("Release build refused: Assets/google-services.json is missing (Firebase would not start in the shipped app). Copy it from the Firebase project, see docs/AD_LAUNCH_CHECKLIST.md.");
                 var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
                 if (scenes.Length == 0) scenes = new[] { "Assets/Scenes/SampleScene.unity" };
 

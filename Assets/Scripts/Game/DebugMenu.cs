@@ -162,6 +162,10 @@ namespace PaintSort.Game
 
         void AdShopUi()
         {
+            bool devSend = A.Analytics.DevSend;
+            bool want = GUILayout.Toggle(devSend, "Send analytics to Firebase from this dev build (OFF = nothing leaves the phone; use for DebugView checks)");
+            if (want != devSend) A.Analytics.SetDevSend(want);
+
             GUILayout.Label("Next rewarded ad result: " + A.MockAds.NextResult);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Available")) { A.MockAds.NextResult = AdResult.Completed; A.MockAds.InstantComplete = false; }

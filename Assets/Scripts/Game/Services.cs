@@ -91,6 +91,11 @@ namespace PaintSort.Game
             foreach (var p in parameters) { if (sb.Length > 0) sb.Append(' '); sb.Append(p.Key).Append('=').Append(p.IsNumber ? p.Number.ToString() : p.Text); }
             Event(name, sb.Length > 0 ? sb.ToString() : null);
         }
+
+        /// <summary>Development builds only: whether this build may send events to Firebase. Release builds ignore it (always on after consent).</summary>
+        bool DevSend => false;
+        /// <summary>Development builds only: switch sending on or off (off by default, so test installs never touch production analytics).</summary>
+        void SetDevSend(bool on) { }
     }
     public sealed class LogAnalytics : IAnalytics
     {

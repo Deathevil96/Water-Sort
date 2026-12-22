@@ -73,6 +73,8 @@ No event is sent before the player's consent choice (events wait in a 50-event q
 
 ## 6. Verify analytics (needs a phone and `Assets/google-services.json`)
 
+> Updated: development builds send nothing to Firebase until you tick **Send analytics to Firebase** in the debug menu (Ads / Shop tab), so test installs cannot pollute production data. The up-to-date steps, the Google Ads setup and the release checklist are in `docs/AD_LAUNCH_CHECKLIST.md`.
+
 1. Copy `google-services.json` from the Mac into `Assets/` (git-ignored). Build **Paint Sort > Build > Android APK (development)**. Install it on a phone.
 2. `adb shell setprop debug.firebase.analytics.app com.misalinteractive.palettepour`
 3. Firebase console > Analytics > **DebugView**, pick the device.

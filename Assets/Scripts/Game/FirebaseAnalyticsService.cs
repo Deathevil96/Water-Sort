@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using PaintSort.Core;
+using UnityEngine;
 using Firebase;
 using Firebase.Analytics;
 
@@ -19,9 +20,33 @@ namespace PaintSort.Game
         readonly object gate = new object();
         readonly List<KeyValuePair<string, Parameter[]>> pending = new List<KeyValuePair<string, Parameter[]>>();
         const int MaxPending = 50;
+        const string DevSendKey = "pp_dev_firebase_send";
+
+        /// <summary>
+        /// Development builds (Debug.isDebugBuild) keep Firebase collection OFF unless switched on in the debug menu, so test installs, test ads and
+        /// recording sessions never add events or conversions to the production property. Release builds are never blocked by this.
+        /// </summary>
+        // Unity APIs (Debug.isDebugBuild, PlayerPrefs) may only be called on the main thread, but the consent and Firebase callbacks that reach
+        // TryFlush arrive on other threads. So both values are read once in the constructor (main thread) and only the cached copies are used afterwards.
+        readonly bool debugBuild;
+        volatile bool devSendOn;
+        bool DevBlocked => debugBuild && !devSendOn;
+        public bool DevSend => !debugBuild || devSendOn;
+
+        /// <summary>Main thread only (called from the debug menu).</summary>
+        public void SetDevSend(bool on)
+        {
+            if (!debugBuild) return;
+            devSendOn = on;
+            PlayerPrefs.SetInt(DevSendKey, on ? 1 : 0); PlayerPrefs.Save();
+            if (!on) { try { FirebaseAnalytics.SetAnalyticsCollectionEnabled(false); } catch (Exception e) { Log.W("ANALYTICS", "Disable failed: " + e.Message); } }
+            TryFlush();
+        }
 
         public FirebaseAnalyticsService()
         {
+            debugBuild = Debug.isDebugBuild;                                  // constructed on the main thread (App.Awake)
+            devSendOn = debugBuild && PlayerPrefs.GetInt(DevSendKey, 0) == 1;
             FirebaseApp.CheckAndFixDependenciesAsync().ContinueWith(t =>
             {
                 if (t.Result != DependencyStatus.Available) { Log.W("ANALYTICS", "Firebase not available: " + t.Result); return; }
@@ -43,10 +68,10 @@ namespace PaintSort.Game
             List<KeyValuePair<string, Parameter[]>> flush;
             lock (gate)
             {
-                if (!ready || !wantCollection) return;
+                if (!ready || !wantCollection || DevBlocked) return;
                 flush = new List<KeyValuePair<string, Parameter[]>>(pending); pending.Clear();
             }
-            try { FirebaseAnalytics.SetAnalyticsCollectionEnabled(true); } catch (Exception e) { Log.W("ANALYTICS", "Enable failed: " + e.Message); }
+            try { FirebaseAnalytics.SetAnalyticsCollectionEnabled(true); if (debugBuild) FirebaseAnalytics.SetUserProperty("build_type", "dev"); } catch (Exception e) { Log.W("ANALYTICS", "Enable failed: " + e.Message); }
             foreach (var e in flush) Send(e.Key, e.Value);
         }
 
@@ -71,7 +96,7 @@ namespace PaintSort.Game
         {
             lock (gate)
             {
-                if (!ready || !wantCollection) { if (pending.Count < MaxPending) pending.Add(new KeyValuePair<string, Parameter[]>(name, ps)); return; }
+                if (!ready || !wantCollection || DevBlocked) { if (pending.Count < MaxPending) pending.Add(new KeyValuePair<string, Parameter[]>(name, ps)); return; }
             }
             Send(name, ps);
         }
