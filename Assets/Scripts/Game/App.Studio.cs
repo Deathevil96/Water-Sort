@@ -100,11 +100,17 @@ namespace PaintSort.Game
         /// <summary>Scenario 8: reset the recording scene to its initial state (back to the real menu, real progress, normal speed, controls visible).</summary>
         public void StudioReset() { if (StudioActive) StudioEnd(); else { AnimSpeed = 1f; SetStudioUiHidden(false); } }
 
+        // The panel's IMGUI button fires first; the same touch reaches the board one frame later, after the panel is already hidden. A short blackout swallows that tap.
+        float studioTapBlockUntil;
+        public bool StudioPanelCoversBoard => (studioPanel != null && studioPanel.ShowingControls) || Time.unscaledTime < studioTapBlockUntil;
+
         public void OpenStudioPanel() { if (studioPanel != null) { studioPanel.enabled = true; SetStudioUiHidden(false); } }
 
         /// <summary>Hides (or shows) the DBG button, the performance readout and the debug menu so they are not in the footage.</summary>
         public void SetStudioUiHidden(bool hidden)
         {
+            studioTapBlockUntil = Time.unscaledTime + 0.35f;
+            if (hidden && selected >= 0 && Board != null) { Board.SetSelected(selected, false); selected = -1; }   // no lifted pot left over from the tap on the button
             if (devToolsGo != null) devToolsGo.SetActive(!hidden);
             if (hidden && debugMenu != null) debugMenu.enabled = false;
         }

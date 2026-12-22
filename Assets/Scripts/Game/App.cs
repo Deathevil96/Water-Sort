@@ -238,6 +238,9 @@ namespace PaintSort.Game
         void TapPot(int i)
         {
             if (!inGame || State == null || attemptEnded || winHandled || PopupOpen) return;
+#if UNITY_EDITOR || DEBUG
+            if (StudioPanelCoversBoard) return;   // Ad Recording Studio panel is drawn over the board: its button taps must not reach the pots
+#endif
             if (i < 0 || i >= State.Pots.Count) return;
             bool inFlight = Animating;                                    // a pour is playing: taps still count, valid moves are queued
             if (inFlight && shuffleMode) return;

@@ -32,9 +32,15 @@ namespace PaintSort.Game
             GUILayout.Label("PAINT SORT DEBUG  (dev builds only)  |  Level " + A.CurrentLevel + "  Gold " + A.Wallet.Balance + "  Lives " + A.Lives.Lives);
             if (GUILayout.Button("Close", GUILayout.Width(70))) enabled = false;
             GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            for (int i = 0; i < sections.Length; i++) if (GUILayout.Toggle(section == i, sections[i], GUI.skin.button)) section = i; else if (section == i) section = -1;
-            GUILayout.EndHorizontal();
+            // Two rows: all tabs in one row ran off the right edge on phones (Audit / Ad Studio were unreachable).
+            int perRow = (sections.Length + 1) / 2;
+            for (int row = 0; row < 2; row++)
+            {
+                GUILayout.BeginHorizontal();
+                for (int i = row * perRow; i < Mathf.Min(sections.Length, (row + 1) * perRow); i++)
+                    if (GUILayout.Toggle(section == i, sections[i], GUI.skin.button)) section = i; else if (section == i) section = -1;
+                GUILayout.EndHorizontal();
+            }
             scroll = GUILayout.BeginScrollView(scroll);
             switch (section)
             {

@@ -13,6 +13,9 @@ namespace PaintSort.Game
         string seedField = "0";
         bool controlsHidden;
 
+        /// <summary>True while the panel is drawn over the board. The board ignores taps then: the panel's buttons are IMGUI and the same tap would otherwise also select a pot underneath.</summary>
+        public bool ShowingControls => enabled && !controlsHidden;
+
         App A => App.I;
 
         /// <summary>F2 / four-finger tap: first press opens the panel; later presses hide or show the controls.</summary>
@@ -66,7 +69,7 @@ namespace PaintSort.Game
 
             GUILayout.Space(6);
             if (GUILayout.Button("HIDE ALL CONTROLS for recording  (F2 or four-finger tap shows them again)")) { controlsHidden = true; A.SetStudioUiHidden(true); }
-            if (GUILayout.Button("Close this panel")) enabled = false;
+            if (GUILayout.Button("Close this panel")) { enabled = false; A.SetStudioUiHidden(false); }   // SetStudioUiHidden also starts the short tap blackout
             GUILayout.EndArea();
         }
 
