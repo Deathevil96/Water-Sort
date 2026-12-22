@@ -7,7 +7,7 @@ Companion to `docs/AD_STUDIO.md` (studio usage, scenario list, ad ideas). Dashbo
 - Package `com.misalinteractive.palettepour`. Production 1.0.0 (code 2). Next release 1.0.1.
 - AdMob SDK 11.7.0, UMP consent before ads. Revenue today comes from the **banner and rewarded** ads. An interstitial is loaded but nothing in the game shows it (no revenue from it, and ad frequency was deliberately not changed).
 - Firebase Analytics is on (`PP_FIREBASE`, Android only). Collection starts OFF and is switched on after the consent flow.
-- `Assets/google-services.json` is git-ignored. The copy in use belongs to Firebase project **arrow-breaker-e1c67**, which holds both the Arrow Breaker and Palette Pour apps (see section 7, "Shared Firebase project").
+- `Assets/google-services.json` is git-ignored. The copy in use belongs to the dedicated Firebase project **palette-pour-9dab5** (app "Palette Pour Android", app id ends `...baff44`). Verified 2026-12-23: the live app reports there; an unused Palette Pour app also exists inside project `arrow-breaker-e1c67` and must NOT be used.
 
 ## 1. Firebase configuration
 
@@ -98,7 +98,7 @@ Verified in the real game by PlayMode tests: names, parameter types, level value
 
 ## 7. Remaining manual items and decisions
 
-- **Shared Firebase project.** Palette Pour is an app inside project `arrow-breaker-e1c67` (name suggests Arrow Breaker's project). Both games' events and conversions are in one GA4 property, linked to one Google Ads link. It works, but mixes audiences and makes revenue/conversion reports need an app filter. Decide whether that is acceptable; separating later loses history.
+- **Firebase project (resolved 2026-12-23).** Palette Pour uses its own project `palette-pour-9dab5`, so its events, AdMob link and Google Ads link are separate from Arrow Breaker. Do the AdMob link and Google Ads link on that project. The AdMob link and Google Ads link are still NOT set up there (checked in the console).
 - Copy `google-services.json` to the Mac too if you build there (it is not in git).
 - Link AdMob and Google Ads (section 5) and mark key events.
 - Check Play Console data safety still matches (no new SDK was added).
